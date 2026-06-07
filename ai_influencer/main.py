@@ -73,22 +73,8 @@ def _render_markdown(stories, analysis, package, date_str) -> str:
     return "\n".join(md)
 
 
-def run():
-    print("=" * 60)
-    print("  🤖 AI INFLUENCER  ·  3-agent pipeline  ·  ₹0 / OpenRouter free")
-    print("=" * 60)
-
-    # 1) Research
-    research = researcher.run()
-    stories = research["stories"]
-
-    # 2) Analyze
-    analysis = analyst.run(stories)
-
-    # 3) Create
-    package = content_creator.run(analysis)
-
-    # --- Persist ---
+def save_outputs(stories, analysis, package):
+    """Persist the run as a dated Markdown brief + raw JSON. Returns the paths."""
     os.makedirs(config.OUTPUT_DIR, exist_ok=True)
     date_str = datetime.now().strftime("%Y-%m-%d")
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
@@ -106,6 +92,26 @@ def run():
             indent=2,
             ensure_ascii=False,
         )
+    return md_path, json_path
+
+
+def run():
+    print("=" * 60)
+    print("  🤖 AI INFLUENCER  ·  3-agent pipeline  ·  ₹0 / OpenRouter free")
+    print("=" * 60)
+
+    # 1) Research
+    research = researcher.run()
+    stories = research["stories"]
+
+    # 2) Analyze
+    analysis = analyst.run(stories)
+
+    # 3) Create
+    package = content_creator.run(analysis)
+
+    # --- Persist ---
+    md_path, json_path = save_outputs(stories, analysis, package)
 
     print("\n" + "=" * 60)
     print("  ✅ DONE")

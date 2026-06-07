@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Influencer · Daily Reel Generator</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --panel-2: #1b202b;
+    --border: #262c3a;
+    --text: #e8ebf2;
+    --muted: #8b93a7;
+    --accent: #7c5cff;
+    --accent-2: #00d4a0;
+    --danger: #ff5c72;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1a1430 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: .5px; text-transform: uppercase;
+    color: var(--accent-2); background: rgba(0,212,160,.08);
+    border: 1px solid rgba(0,212,160,.25); padding: 5px 12px; border-radius: 999px; margin-bottom: 16px;
+  }
+  h1 { font-size: 34px; margin: 0 0 8px; letter-spacing: -.5px; }
+  h1 .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 15px; max-width: 540px; margin: 0 auto; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+  }
+  .controls { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+  .controls .field { flex: 1; min-width: 220px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type=password], input[type=text] {
+    width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 14px; outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    border: none; cursor: pointer; font-size: 16px; font-weight: 600;
+    padding: 14px 28px; border-radius: 12px; color: #fff;
+    background: linear-gradient(90deg, var(--accent), #9a7bff);
+    box-shadow: 0 8px 24px rgba(124,92,255,.35); transition: transform .08s ease, opacity .2s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+  .btn.full { width: 100%; margin-top: 16px; padding: 16px; font-size: 17px; }
+
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35);
+    border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* progress timeline */
+  #progress { margin-top: 24px; display: none; }
+  .step {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px;
+    background: var(--panel-2); transition: border-color .3s;
+  }
+  .step .dot {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    background: #2a3040; color: var(--muted); border: 1px solid var(--border);
+  }
+  .step.running { border-color: var(--accent); }
+  .step.running .dot {
+    background: rgba(124,92,255,.15); color: var(--accent); border-color: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .step.done .dot { background: rgba(0,212,160,.15); color: var(--accent-2); border-color: var(--accent-2); }
+  .step .label { font-weight: 600; font-size: 14px; }
+  .step .msg { color: var(--muted); font-size: 13px; }
+  .step .txt { display: flex; flex-direction: column; }
+
+  .error {
+    margin-top: 20px; padding: 14px 16px; border-radius: 12px;
+    background: rgba(255,92,114,.1); border: 1px solid rgba(255,92,114,.35);
+    color: #ffb3bd; font-size: 14px; display: none;
+  }
+
+  /* results */
+  #results { margin-top: 28px; display: none; }
+  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 12px; }
+  .reel-title { font-size: 24px; margin: 0 0 4px; }
+  .files { font-size: 12px; color: var(--muted); margin-bottom: 22px; word-break: break-all; }
+
+  .hook {
+    display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .hook.rec { border-color: var(--accent-2); background: rgba(0,212,160,.06); }
+  .hook .angle {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--accent);
+    background: rgba(124,92,255,.12); padding: 3px 9px; border-radius: 999px; height: fit-content; white-space: nowrap;
+  }
+  .hook.rec .angle { color: var(--accent-2); background: rgba(0,212,160,.12); }
+  .hook .star { color: var(--accent-2); font-size: 12px; }
+
+  .block {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 8px; white-space: pre-wrap; font-size: 14px;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { font-size: 13px; color: var(--accent); background: rgba(124,92,255,.1); padding: 5px 11px; border-radius: 999px; }
+  ul.broll { margin: 0; padding-left: 18px; }
+  ul.broll li { margin-bottom: 6px; color: var(--text); font-size: 14px; }
+
+  .divider { height: 1px; background: var(--border); margin: 30px 0; }
+  details { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 4px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 14px; }
+  details .body { padding-bottom: 14px; font-size: 14px; color: var(--text); }
+  .story { padding: 12px 0; border-top: 1px solid var(--border); }
+  .story:first-child { border-top: none; }
+  .story h4 { margin: 0 0 4px; font-size: 15px; }
+  .story p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  .story a { color: var(--accent); text-decoration: none; word-break: break-all; }
+
+  .mt { margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">3-agent pipeline · ₹0 / OpenRouter free</div>
+    <h1>🤖 <span class="grad">AI Influencer</span></h1>
+    <p class="sub">One click turns today's AI news into a ready-to-film Instagram Reel —
+      script, hooks, caption, hashtags & B-roll.</p>
+  </header>
+
+  <div class="card">
+    <div class="controls">
+      {% if not has_env_key %}
+      <div class="field">
+        <label for="apikey">OpenRouter API key</label>
+        <input type="password" id="apikey" placeholder="sk-or-v1-…" autocomplete="off">
+      </div>
+      {% endif %}
+    </div>
+    <button id="startBtn" class="btn full">
+      <span class="spinner" id="spinner"></span>
+      <span id="btnText">▶  Start pipeline</span>
+    </button>
+
+    <div id="progress"></div>
+    <div id="error" class="error"></div>
+  </div>
+
+  <div id="results" class="card mt"></div>
+</div>
+
+<script>
+const startBtn = document.getElementById('startBtn');
+const btnText  = document.getElementById('btnText');
+const spinner  = document.getElementById('spinner');
+const progress = document.getElementById('progress');
+const errorBox = document.getElementById('error');
+const results  = document.getElementById('results');
+
+const STEPS = [
+  { key: 'research', label: 'Researcher', desc: 'Scraping & ranking AI news' },
+  { key: 'analyst',  label: 'Analyst',    desc: 'Choosing the angle' },
+  { key: 'creator',  label: 'Content Creator', desc: 'Writing the Reel' },
+];
+
+function renderSteps() {
+  progress.style.display = 'block';
+  progress.innerHTML = STEPS.map((s, i) => `
+    <div class="step" id="step-${s.key}">
+      <div class="dot">${i + 1}</div>
+      <div class="txt">
+        <span class="label">${s.label}</span>
+        <span class="msg">${s.desc}</span>
+      </div>
+    </div>`).join('');
+}
+
+function updateStep(step, status, message) {
+  const el = document.getElementById('step-' + step);
+  if (!el) return;
+  el.classList.remove('running', 'done');
+  el.classList.add(status);
+  if (status === 'done') el.querySelector('.dot').textContent = '✓';
+  if (message) el.querySelector('.msg').textContent = message;
+}
+
+function esc(s) {
+  return (s ?? '').toString()
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function setBusy(busy) {
+  startBtn.disabled = busy;
+  spinner.style.display = busy ? 'inline-block' : 'none';
+  btnText.textContent = busy ? 'Running…' : '▶  Run again';
+}
+
+function renderResult(d) {
+  const p = d.package || {};
+  const a = d.analysis || {};
+  const rec = p.recommended_hook || 1;
+
+  const hooks = (p.hooks || []).map((h, i) => `
+    <div class="hook ${i + 1 === rec ? 'rec' : ''}">
+      <span class="angle">${esc(h.angle)}</span>
+      <span>${esc(h.text)} ${i + 1 === rec ? '<span class="star">⭐ recommended</span>' : ''}</span>
+    </div>`).join('');
+
+  const tags = (p.hashtags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  const broll = (p.broll || []).map(b => `<li>${esc(b)}</li>`).join('');
+  const facts = (a.key_facts || []).map(f => `<li>${esc(f)}</li>`).join('');
+  const stories = (d.stories || []).map(s => `
+    <div class="story">
+      <h4>${esc(s.headline)}</h4>
+      <p>${esc(s.summary)}</p>
+      <p><em>Why it matters:</em> ${esc(s.why_it_matters)}</p>
+      <p>${esc(s.source)} — <a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.link)}</a></p>
+    </div>`).join('');
+
+  results.innerHTML = `
+    <p class="section-title">🎬 The deliverable</p>
+    <h2 class="reel-title">${esc(p.title) || 'Today\'s Reel'}</h2>
+    <p class="files">Saved → ${esc(d.md_path)}</p>
+
+    <p class="section-title">🪝 Hook variations</p>
+    ${hooks}
+
+    <p class="section-title mt">📜 Full script</p>
+    <div class="block">${esc(p.script)}</div>
+
+    <p class="section-title mt">📲 Caption</p>
+    <div class="block">${esc(p.caption)}</div>
+
+    <p class="section-title mt">🏷️ Hashtags</p>
+    <div class="tags">${tags}</div>
+
+    <p class="section-title mt">🎥 B-roll / visuals</p>
+    <ul class="broll">${broll}</ul>
+
+    ${p.cta ? `<p class="section-title mt">📣 CTA</p><div class="block">${esc(p.cta)}</div>` : ''}
+
+    <div class="divider"></div>
+    <p class="section-title">🧠 Analyst brief</p>
+    <div class="block"><strong>Why this story:</strong> ${esc(a.why_this_one)}
+<strong>Audience takeaway:</strong> ${esc(a.audience_takeaway)}
+<strong>Bigger trend:</strong> ${esc(a.bigger_trend)}
+<strong>Hot take:</strong> ${esc(a.hot_take)}</div>
+    ${facts ? `<ul class="broll mt">${facts}</ul>` : ''}
+
+    <details class="mt">
+      <summary>🔎 Researcher: today's top stories (${(d.stories || []).length})</summary>
+      <div class="body">${stories}</div>
+    </details>
+  `;
+  results.style.display = 'block';
+}
+
+startBtn.addEventListener('click', () => {
+  const keyInput = document.getElementById('apikey');
+  const key = keyInput ? keyInput.value.trim() : '';
+
+  errorBox.style.display = 'none';
+  results.style.display = 'none';
+  renderSteps();
+  setBusy(true);
+
+  const url = '/run' + (key ? ('?api_key=' + encodeURIComponent(key)) : '');
+  const es = new EventSource(url);
+
+  es.addEventListener('stage', e => {
+    const d = JSON.parse(e.data);
+    updateStep(d.step, d.status, d.message);
+  });
+
+  es.addEventListener('result', e => {
+    renderResult(JSON.parse(e.data));
+    setBusy(false);
+    es.close();
+  });
+
+  es.addEventListener('error', e => {
+    let msg = 'Connection lost. Is the server still running?';
+    if (e.data) { try { msg = JSON.parse(e.data).message; } catch (_) {} }
+    errorBox.textContent = '⚠ ' + msg;
+    errorBox.style.display = 'block';
+    setBusy(false);
+    es.close();
+  });
+});
+</script>
+</body>
+</html>

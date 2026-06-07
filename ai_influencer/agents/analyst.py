@@ -50,7 +50,7 @@ def run(stories: list[dict]) -> dict:
         },
     ]
     text = openrouter.chat(
-        config.MODELS["analyst"], messages, temperature=0.6, max_tokens=1800
+        config.MODELS["analyst"], messages, temperature=0.6, max_tokens=3000
     )
     analysis = openrouter.extract_json(text)
     lead = analysis.get("lead_story", {}).get("headline", "?")

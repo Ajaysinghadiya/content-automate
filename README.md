@@ -20,7 +20,8 @@ caption, hashtags, and B-roll ideas included.
 
 - [How it works](#how-it-works)
 - [Setup](#setup)
-- [Running the pipeline](#running-the-pipeline)
+- [Running the web app (one-click)](#running-the-web-app-one-click)
+- [Running the pipeline (CLI)](#running-the-pipeline-cli)
 - [Expected output](#expected-output)
 - [Running agents individually](#running-agents-individually)
 - [Configuration](#configuration)
@@ -92,7 +93,31 @@ export OPENROUTER_API_KEY=sk-or-v1-your-key-here
 
 ---
 
-## Running the pipeline
+## Running the web app (one-click)
+
+The easiest way to run the whole pipeline is the built-in web UI — a single
+page with one **Start** button. It streams live progress for each agent and
+renders the finished Reel (hooks, script, caption, hashtags, B-roll) right in
+the browser.
+
+```bash
+python -m ai_influencer.web.app
+```
+
+Then open **http://127.0.0.1:5000** and click **▶ Start pipeline**.
+
+- If `OPENROUTER_API_KEY` is set in your environment, the run starts immediately.
+- If not, a password field appears in the UI — paste your key there and hit Start.
+- Each run still writes the dated `.md` + `.json` files to `output/`.
+
+> On Windows, set `PYTHONIOENCODING=utf-8` before launching so the emoji in the
+> agents' console logs don't trip the default `cp1252` encoding.
+
+![one Start button → live agent progress → finished Reel package]()
+
+---
+
+## Running the pipeline (CLI)
 
 ```bash
 python -m ai_influencer.main
@@ -244,13 +269,17 @@ AI Influencer/
 │   ├── core/
 │   │   ├── feeds.py         # RSS scraping + recency/topic filtering
 │   │   └── openrouter.py    # Free-model client with fallback + JSON extraction
-│   └── agents/
-│       ├── researcher.py    # Agent 1 — news scraper & ranker
-│       ├── analyst.py       # Agent 2 — story picker & strategist
-│       └── content_creator.py  # Agent 3 — scriptwriter
+│   ├── agents/
+│   │   ├── researcher.py    # Agent 1 — news scraper & ranker
+│   │   ├── analyst.py       # Agent 2 — story picker & strategist
+│   │   └── content_creator.py  # Agent 3 — scriptwriter
+│   └── web/
+│       ├── app.py           # Flask web UI — one-click pipeline w/ live SSE
+│       └── templates/
+│           └── index.html   # Single-page UI: Start button + rendered Reel
 ├── output/                  # Generated files land here (git-ignored)
 ├── .env.example             # Copy to .env and add your key
-├── requirements.txt         # Just feedparser
+├── requirements.txt         # feedparser + flask
 └── README.md
 ```
 
