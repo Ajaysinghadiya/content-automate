@@ -115,15 +115,99 @@ def extract_json(text: str):
     except json.JSONDecodeError:
         pass
 
-    # Otherwise, find the outermost {...} or [...] span.
-    # Objects first: every agent prompt asks for a JSON object, and an object
-    # may legitimately contain arrays we don't want to grab by mistake.
-    for open_ch, close_ch in (("{", "}"), ("[", "]")):
-        start = text.find(open_ch)
-        end = text.rfind(close_ch)
-        if start != -1 and end > start:
-            try:
-                return json.loads(text[start : end + 1])
-            except json.JSONDecodeError:
-                continue
+    # Otherwise, work out the outermost container from the FIRST bracket and
+    # only try to grab that one. (If an object is truncated and has no closing
+    # brace, we must NOT fall back to grabbing a complete *inner* array.)
+    obj_at = text.find("{")
+    arr_at = text.find("[")
+    if obj_at == -1 and arr_at == -1:
+        raise OpenRouterError(f"No JSON found in model output:\n{text[:500]}")
+    if arr_at != -1 and (obj_at == -1 or arr_at < obj_at):
+        open_ch, close_ch = "[", "]"
+    else:
+        open_ch, close_ch = "{", "}"
+
+    start = text.find(open_ch)
+    end = text.rfind(close_ch)
+    if end > start:
+        try:
+            return json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            pass
+
+    # Last resort: the response was cut off (hit max_tokens). Salvage it by
+    # closing any strings/brackets still open from where it stopped.
+    salvaged = _repair_truncated_json(text)
+    if salvaged is not None:
+        return salvaged
+
     raise OpenRouterError(f"Could not parse JSON from model output:\n{text[:500]}")
+
+
+def _repair_truncated_json(text: str):
+    """Best-effort recovery of a JSON object/array truncated mid-output.
+
+    Walks the text tracking string state and the bracket stack, drops any
+    trailing partial token, then appends the closing brackets needed to make
+    it parseable. Returns the parsed value, or None if it still can't parse.
+    """
+    start = text.find("{")
+    arr = text.find("[")
+    if arr != -1 and (start == -1 or arr < start):
+        start = arr
+    if start == -1:
+        return None
+
+    stack: list[str] = []
+    in_str = False
+    escape = False
+    last_safe = start  # index just past the last balanced, complete element
+
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+        elif ch in "}]":
+            if stack:
+                stack.pop()
+            if not stack:
+                last_safe = i + 1
+        elif ch == "," and len(stack) == 1:
+            last_safe = i  # a complete top-level element ended here
+
+    candidate = text[start:last_safe].rstrip().rstrip(",")
+    # Re-derive what's still open for the trimmed candidate.
+    depth_close: list[str] = []
+    in_str = False
+    escape = False
+    for ch in candidate:
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth_close.append("}" if ch == "{" else "]")
+        elif ch in "}]" and depth_close:
+            depth_close.pop()
+
+    repaired = candidate + "".join(reversed(depth_close))
+    try:
+        return json.loads(repaired)
+    except json.JSONDecodeError:
+        return None

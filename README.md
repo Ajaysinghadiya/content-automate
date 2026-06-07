@@ -113,7 +113,7 @@ Then open **http://127.0.0.1:5000** and click **▶ Start pipeline**.
 > On Windows, set `PYTHONIOENCODING=utf-8` before launching so the emoji in the
 > agents' console logs don't trip the default `cp1252` encoding.
 
-![one Start button → live agent progress → finished Reel package]()
+![AI Influencer web UI — one Start button runs the full pipeline](docs/screenshot.png)
 
 ---
 
